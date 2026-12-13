@@ -23,7 +23,7 @@ import android.window.OnBackInvokedDispatcher;
 final class SystemUi {
     /** Build.VERSION_CODES.TIRAMISU. */
     static final int BACK_CALLBACK_SDK = 33;
-    /** Build.VERSION_CODES.VANILLA_ICE_CREAM (not in the compile SDK yet). */
+    /** Build.VERSION_CODES.VANILLA_ICE_CREAM. */
     static final int EDGE_TO_EDGE_SDK = 35;
 
     private SystemUi() {}
