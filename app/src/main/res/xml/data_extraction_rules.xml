@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Privacy (matches allowBackup=false on Android <12): nothing this app stores
-     (configuration, favorites, permission history and local missed acknowledgements) may leave the device via cloud backup or
+     (configuration, favorites and permission history) may leave the device via cloud backup or
      device-to-device transfer. -->
 <data-extraction-rules>
     <cloud-backup>

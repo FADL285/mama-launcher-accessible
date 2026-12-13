@@ -15,14 +15,15 @@ import info.fadl.mamalauncher.ui.ContactGridAdapter;
 import info.fadl.mamalauncher.ui.ContactPhotoLoader;
 
 /** The Phone button: big photo contacts, plus the dial-pad entry for a new
- *  number. Contacts permission is requested here, not on the home screen. */
+ *  number. Contacts permission is requested here, not on the home screen.
+ *  D-07: the app never reads the call log. One button hands off to the
+ *  phone app's own call log, which needs no permission here. */
 public class PhoneActivity extends BaseActivity {
  @Override protected boolean homeAfterLockApplies(){return true;}
 
     private static final int REQ_CONTACTS = 41;
     private static final String PREF_CONTACTS_DENIED = "contacts_denial_completed";
 
-    private CallHistoryController history;
     private ContactPhotoLoader photos;
     private GridView grid;
     // T-13 (owner decision 2026-11-13, option 1): the user's scroll anchor is the
@@ -36,8 +37,8 @@ public class PhoneActivity extends BaseActivity {
     /** T-06: the grid's contacts read owns one CallLogWorker: a new refresh
      *  cancels the in-flight read, a provider blocked inside query() or
      *  moveToNext() is cut off by the worker's watchdog and fails loudly,
-     *  and only this screen's read is touched - the dialpad, Save and
-     *  history consumers keep their own workers/signals. */
+     *  and only this screen's read is touched - the dialpad lookup and
+     *  Save consumers keep their own workers/signals. */
     private final CallLogWorker contactsWorker = new CallLogWorker();
 
     @Override
@@ -55,10 +56,8 @@ public class PhoneActivity extends BaseActivity {
         setupView = findViewById(R.id.setup_view);
         emptyView = findViewById(R.id.empty_contacts);
 
-        history = new CallHistoryController(this, this::guard);
-        guard(findViewById(R.id.btn_tab_contacts), () -> selectHistory(false));
-        guard(findViewById(R.id.btn_tab_history), () -> selectHistory(true));
-        selectHistory(false);
+        info.fadl.mamalauncher.ui.PhoneUi.select(findViewById(android.R.id.content), R.id.btn_call_log, false);
+        guard(findViewById(R.id.btn_call_log), this::openSystemCallLog);
         guard(findViewById(R.id.btn_back), this::finish);
         guard(findViewById(R.id.btn_dialpad),
                 () -> startActivity(new Intent(this, DialpadActivity.class)));
@@ -82,7 +81,22 @@ public class PhoneActivity extends BaseActivity {
         super.onResume();
         if(isFinishing())return;
         refresh();
-        history.resume();
+    }
+
+    /** D-07: open the phone app's own call log. Neither intent needs a
+     *  permission and nothing is read back. A dialer without a call-log
+     *  screen still opens on ACTION_DIAL, where its log is one tap away. */
+    void openSystemCallLog() {
+        try {
+            startActivity(DialIntents.systemCallLog());
+        } catch (android.content.ActivityNotFoundException | SecurityException noLog) {
+            try {
+                startActivity(DialIntents.dialer());
+            } catch (android.content.ActivityNotFoundException | SecurityException noDialer) {
+                android.widget.Toast.makeText(this, R.string.call_log_unavailable,
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        }
     }
 
     private void refresh() {
@@ -198,32 +212,12 @@ public class PhoneActivity extends BaseActivity {
         super.onSaveInstanceState(out);
     }
 
-    void selectHistory(boolean selected) {
-        findViewById(R.id.phone_contacts_panel).setVisibility(selected ? View.GONE : View.VISIBLE);
-        findViewById(R.id.phone_history_panel).setVisibility(selected ? View.VISIBLE : View.GONE);
-        for (int id : new int[]{R.id.btn_tab_contacts, R.id.btn_tab_history}) {
-            boolean chosen = id == (selected ? R.id.btn_tab_history : R.id.btn_tab_contacts);
-            info.fadl.mamalauncher.ui.PhoneUi.select(findViewById(android.R.id.content), id, chosen);
-        }
-        history.select(selected);
-    }
-
-    @Override public void onWindowFocusChanged(boolean focused) {
-        super.onWindowFocusChanged(focused);
-        if (focused && history != null) history.focused();
-    }
-    @Override protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        selectHistory(false);
-    }
     @Override protected void onPause() {
-        if (history != null) history.pause();
         refreshGeneration++;
         contactsWorker.cancel();
         super.onPause();
     }
     @Override protected void onDestroy() {
-        if (history != null) history.close();
         contactsWorker.close();
         if (photos != null) photos.close();
         super.onDestroy();
@@ -232,11 +226,6 @@ public class PhoneActivity extends BaseActivity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == CallLogAccess.REQUEST) {
-            CallLogAccess.recordResult(this, permissions, grantResults);
-            history.refresh();
-            return;
-        }
         if (requestCode != REQ_CONTACTS) return;
         // Empty results mean interruption/cancellation, not a completed denial.
         if (permissions.length > 0 && grantResults.length > 0

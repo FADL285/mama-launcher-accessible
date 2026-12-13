@@ -17,7 +17,7 @@ import java.util.Map;
 /** Reads contacts WITH phone numbers from the device. Local only, no network. */
 public final class ContactsLoader {
     /** T-06: hard deadline for one contacts read, configured here next to the
-     *  query it bounds (same budget as CallLogRepository). Expiry FAILS the
+     *  query it bounds (the same budget every provider read here uses). Expiry FAILS the
      *  read (throws IllegalStateException); it never returns a partial or
      *  empty list, so a slow provider can never masquerade as "no contacts".
      *  Cancellation throws OperationCanceledException instead. */
@@ -178,7 +178,7 @@ public final class ContactsLoader {
         return load(resolver,res,country,true,new CancellationSignal());
     }
     /** T-06: verified load that aborts early when the caller's signal fires.
-     *  Each consumer (grid, dialpad lookup, dialpad Save, history) owns its
+     *  Each consumer (grid, dialpad lookup, dialpad Save) owns its
      *  own signal, so one consumer cancelling never touches another's read. */
     static List<ContactEntry> loadVerified(ContentResolver resolver,Resources res,String country,CancellationSignal signal) {
         return load(resolver,res,country,true,signal);

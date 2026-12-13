@@ -9,15 +9,15 @@ This is a small, framework-based, multi-activity Android application, not an MVV
 | Area | Main types | Responsibility |
 | --- | --- | --- |
 | Daily navigation | `MainActivity`, `AppsPageActivity`, `BaseActivity` | Chosen apps, clock, touch guard, screen-lock return |
-| Contacts | `PhoneActivity`, `ContactsLoader`, `ContactSorter`, `LocalFavorites` | Permission, provider reads, grouping, sorting and failure/retry |
-| Dialpad | `DialpadActivity`, `DialContactMatcher`, `DialIntents` | Typed number, background matching, saved-number check and system handoff |
+| Contacts | `PhoneActivity`, `ContactsLoader`, `ContactSorter`, `LocalFavorites`, `CallLogWorker` | Permission, provider reads, grouping, sorting and failure/retry. `CallLogWorker` keeps its old name but is the generic cancellable reader for contacts and dialpad reads |
+| Dialpad | `DialpadActivity`, `DialContactMatcher`, `DialIntents` | Typed number, background matching, saved-number check and system handoff, including the call-log hand-off |
 | Call boundary | `ConfirmCallActivity`, `DirectCallAction` | Visible target/number choice, deliberate action, permission and call intent |
 | Setup protection | `PinGateActivity`, `ProtectedModeActivity`, `SessionGate`, `PinLock` | PIN/device credential, foreground-only session and lockout |
 | Preferences | `Prefs`, `AppSelection`, `LocalFavorites`, `SpeechEngineChoice` | Local configuration, migration/order and user choices |
 | Speech | `NameSpeaker`, `ArabicVoicePolicy`, `ArabicSpeechState` | Engine initialization, offline Arabic selection, state/retry and shutdown |
 | Shared Views | `UiBinder`, `PageHeader`, `HomeClock`, `SettingsSections`, `SpeechStatusUi` | Layout binding, responsive headers, date/time and state presentation |
 | Photos | `ContactGridAdapter`, `ContactPhotoLoader` | Reuse grid views, background decode/subsample, byte-capped bitmap cache |
-| Call history | `CallHistoryController`, `CallLogRepository`, `CallLogWorker`, `CallLogWatcher`, `MissedCallState` | Read-only history, missed-call count and acknowledgement |
+| Call log | `PhoneActivity.openSystemCallLog`, `DialIntents.systemCallLog`, `LegacyCallLogData` | Hand-off to the phone app's own log; no call-log reads ([D-07](decisions.md#d-07-no-call-log-in-any-build)) |
 | Notification dots (`full`) | `LauncherNotificationListener`, `NotificationBadgeStore`, `BadgeCoordinator`, `BadgeView` | Existence-only notification marks on Home tiles |
 
 The classes above live under `app/src/main/java/info/fadl/mamalauncher/` or `ui/src/main/java/info/fadl/mamalauncher/ui/`. Layouts, strings, fonts and themes live in `ui/src/main/res/`; app identity/manifest and backup rules live in `app/src/main/`.
@@ -56,16 +56,12 @@ Favor small seams over a rewrite. The contacts read and photo loader are now bou
 See [audit A01-A08](audit-014.md) for priority, evidence and validation gates. Architecture guidance is a design aid, not a mandate to replace working code.
 
 
-## Notification dots and read-only call history
+## Notification dots, and no call log
 
-`BadgeCoordinator` owns foreground source binding without rebuilding the app grid. `BadgeView` stays inside the existing icon child, preserving HomeTile's two-child measurement contract. App dots and the special Phone count have independent sources. A mark is decorative; the parent owns its click guard, label and accessibility description. No speech is started by this feature.
+`BadgeCoordinator` owns foreground source binding without rebuilding the app grid. `BadgeView` stays inside the existing icon child, preserving HomeTile's two-child measurement contract. A mark is decorative; the parent owns its click guard, label and accessibility description. No speech is started by this feature. The Phone tile never gets a mark ([D-07](decisions.md#d-07-no-call-log-in-any-build)).
 
 `LauncherNotificationListener` is system-bound and retains only key/package/group/summary metadata for configured Home/Apps packages in the current profile. It rebuilds a coalesced active snapshot on connection/post/remove/ranking events and Home resume. API26+ ranking must permit badges; missing ranking invalidates the result. Ongoing, service, media, navigation and progress records are excluded. A group summary alone can supply existence, but never an additional count. Disabled/connecting/ready/disconnected/unavailable remain separate states. No notification extras, PendingIntent execution or cancellation.
 
-`CallLogRepository` reads current system-pending missed records using TYPE=MISSED, NEW=1, IS_READ IS NOT 1, separate from the 200-row display batches. Null/error/cancelled/resource-limited reads are not empty. `CallLogWorker` supplies one executor, cancellation, generation protection and a UI timeout per foreground owner; `CallLogWatcher` debounces provider invalidation. An uncooperative provider can outlive cancellation, but cannot publish stale results.
+Until 2026-12-14 the app read the system call log for a History tab and a missed-call count (`CallHistoryController`, `CallLogRepository`, `CallLogWatcher`, `MissedCallState`, `HistorySnapshot`). D-07 removed all of them and `READ_CALL_LOG`. The Phone screen's "سجل المكالمات" button now starts `ACTION_VIEW` on `CallLog.Calls.CONTENT_TYPE`, or `ACTION_DIAL` if nothing answers, and reads nothing back. The git history keeps the old design for reference.
 
-`MissedCallState` baselines the first complete pending snapshot and stores only _ID:DATE:TYPE suppression identities. Count is pending minus locally acknowledged, with obsolete identities pruned. A revision check prevents an older in-flight query from pruning newer acknowledgements. First baseline/pruning uses atomic preferences commit off the main thread; foreground acknowledgement updates preferences in memory with asynchronous atomic persistence. Process termination before that write reaches disk may resurface a badge, never silently write system flags. Confirmed/observed permission loss resets the baseline. Revocation and regrant entirely while the process is absent cannot be inferred from a later current grant; that unobserved interval does not trigger a reset. Backup excludes all preferences.
-
-`CallHistoryController` owns history rendering/filter/pagination independently from Contacts. It queries pending BEFORE history and only acknowledges that exact completed snapshot after successful foreground display with window focus. Pause, stale callback, failure and denial do not acknowledge. Current Contacts permission is optional for labels; ambiguous matches fall back to the exact record number. Unknown contact IDs cannot use favorites. A row opens existing confirmation with its exact number; DirectCallAction, session/PIN, speech and dialpad call boundaries are unchanged.
-
-`PhoneUi` shares control styling. `PhoneLayout` keeps the footer reachable on short, large-text windows by using an accessible icon-only Back control, rather than consuming a second full header row. Larger windows retain the normal back label.
+`PhoneUi` styles the Phone screen's secondary control (the call-log button). `PhoneLayout` keeps the footer reachable on short, large-text windows by using an accessible icon-only Back control, rather than consuming a second full header row. Larger windows retain the normal back label.

@@ -43,6 +43,7 @@ public class MainActivity extends BaseActivity {
         interceptBack(!isSecondary());
         tiles = findViewById(R.id.tiles_container);
         badges = new BadgeCoordinator(this);
+        LegacyCallLogData.forget(this);
         returningFromApps=savedInstanceState!=null && savedInstanceState.getBoolean("navigation.returning_from_apps",false);
         if(isSecondary()) {
             View header=info.fadl.mamalauncher.ui.PageHeader.apps((android.widget.ScrollView)findViewById(R.id.home_header).getParent().getParent());

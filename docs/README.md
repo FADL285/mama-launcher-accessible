@@ -13,6 +13,7 @@ Start here. Code, commits and docs are in English; the family guide and user-fac
 | [Build and test](build-and-test.md) | Toolchain, CI gates, golden review, signing and update continuity |
 | [Releases and the Google Play path](release-and-play.md) | Flavors, versions, build types and what Play still needs |
 | [Decisions](decisions.md) | Owner decisions the code depends on |
+| [Release notes](release-notes.md) | What users gain and lose in each release |
 | [Family guide (Arabic)](family-guide.ar.md) | Setup, everyday use, permission/speech recovery and safe handoff |
 | [Performance baseline](performance-baseline.md) | Measurement protocol for low-end phones (results still pending) |
 | [Enhancement plan](plans/2026-11-11-enhancement-plan.md) | Tasks T-01 to T-17, their scope and order |

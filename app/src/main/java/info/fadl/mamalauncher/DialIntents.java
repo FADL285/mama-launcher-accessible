@@ -31,6 +31,18 @@ public final class DialIntents {
         return new Intent(Intent.ACTION_CALL, Uri.parse(dialUri(number)));
     }
 
+    /** D-07: the phone app's own call log. ACTION_VIEW on the call log's
+     *  directory type is what the platform dialers answer; the launcher holds
+     *  no READ_CALL_LOG and reads nothing back. */
+    public static Intent systemCallLog() {
+        return new Intent(Intent.ACTION_VIEW).setType(android.provider.CallLog.Calls.CONTENT_TYPE);
+    }
+
+    /** Fallback when no app answers systemCallLog(): the dialer itself, empty. */
+    public static Intent dialer() {
+        return new Intent(Intent.ACTION_DIAL);
+    }
+
     /** Opens the system's normal add-contact screen with the number prefilled. */
     public static Intent saveAsContact(String number) {
         Intent insert = new Intent(Intent.ACTION_INSERT);
