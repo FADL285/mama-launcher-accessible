@@ -11,10 +11,10 @@ One canonical version table - the same versions `app/build.gradle` declares:
 | State | Flavor | versionCode | versionName | What it is |
 | --- | --- | --- | --- | --- |
 | Stable handset baseline (2026-11-11) | `full` | 16 | `0.14-pilot-candidate` | The installed stable handoff build. A dated project handoff decision, not a certification of every Android device or accessibility service, and not "latest source". |
-| Listener-free candidate | `noNotif` | 20 | `0.15-no-notif-footer-candidate` | Drops the notification listener entirely; history and the rest stay. See [candidate validation](docs/no-notification-candidate.md) and [feature validation and limits](docs/notification-history-validation.md). |
-| Current source | both flavors | 16 / 20 | as above | The `main` branch of this repository. Check the commit history for the exact head; do not treat any dated audit or validation count below as current. |
+| Listener-free candidate | `noNotif` | 21 | `0.16-no-notif-candidate` | Drops the notification listener entirely; history and the rest stay. See [candidate validation](docs/no-notification-candidate.md) and [feature validation and limits](docs/notification-history-validation.md). |
+| Current source | both flavors | 16 / 21 | as above | The `main` branch of this repository. Check the commit history for the exact head; do not treat any dated audit or validation count below as current. |
 
-- **0.14 (full16) is the stable handset handoff baseline.** `full` can never update an installed `noNotif20` build (16 < 20): that is an accepted limitation, and the supported upgrade direction is full16 -> noNotif20.
+- **0.14 (full16) is the stable handset handoff baseline.** `full` can never update an installed `noNotif` build (16 < 21): that is an accepted limitation, and the supported upgrade direction is full16 -> noNotif.
 - Test/lint counts live in the dated validation docs ([candidate validation](docs/no-notification-candidate.md), [feature validation and limits](docs/notification-history-validation.md)) and the dated audits under [docs/audits](docs/audits/), each tied to its own date and commit. They are JVM/static/layout checks: they do not measure handset frame times, memory, carrier calling, audible pronunciation, TalkBack or Switch Access.
 - Keep the stable installation while considering improvements. See the [ranked audit and proposed next steps](docs/audit-014.md). Nothing there is an approved code change.
 
@@ -46,9 +46,11 @@ In 0.14, Home centers the visible icon/name group inside equal-height cards. Lon
 
 - **تجهيز الهاتف والاستخدام وحل المشاكل:** [دليل الأسرة بالعربي](docs/family-guide.ar.md)
 - **Develop/build/test:** [Build and test guide](docs/build-and-test.md)
-- **Understand the code:** [Architecture and invariants](docs/architecture.md)
+- **Understand the app:** [Screens and flows](docs/screens-and-flows.md), [settings and protection](docs/settings-and-protection.md), [permissions and privacy](docs/permissions-and-privacy.md)
+- **Understand the code:** [Architecture and invariants](docs/architecture.md), [decisions](docs/decisions.md)
+- **Release and Google Play:** [Releases and the Play path](docs/release-and-play.md)
 - **Review improvements before changing anything:** [0.14 audit](docs/audit-014.md)
-- **Older changes:** [Documentation index and history](docs/README.md)
+- **Everything else:** [Documentation index](docs/README.md)
 
 ```bash
 # JDK 11, Android SDK platform 33 and Build Tools 30.0.3 installed
