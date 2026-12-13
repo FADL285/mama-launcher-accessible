@@ -1,5 +1,7 @@
 # Notification-free candidate, version20
 
+> Dated record. Since 2026-12-14 neither build has the call log, History tab or missed-call count ([D-07](decisions.md#d-07-no-call-log-in-any-build)); the history parts below describe version 20, not `main`.
+
 The delivered candidate is `noNotifRelease`: versionCode20, versionName `0.15-no-notif-footer-candidate`, package `info.fadl.mamalauncher`, minSdk24 and targetSdk33. It uses the same dedicated release certificate as18/19. Build with `:app:assembleNoNotifRelease`; a generic full-flavor build is not this candidate.
 
 Version19 can be reproduced from commit `55e9901e45d1ecec54e3deb3f5e8fd62c99397af`; current branch commands produce20. Version20 removes inherited Button elevation animation and sets elevation/translationZ to zero for styled phone controls. This fixes their clipped bottom shadows without changing footer layout, spacing, fills or pressed/focus feedback.

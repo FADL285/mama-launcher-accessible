@@ -55,7 +55,6 @@
             android:textColor="?attr/surfaceText" android:text="@string/no_contacts_yet" android:textSize="22sp"
             android:gravity="center" android:visibility="gone" android:padding="24dp"/>
       </FrameLayout>
-      <include layout="@layout/panel_call_history" />
     </FrameLayout>
 
     <LinearLayout android:id="@+id/btn_dialpad"
@@ -65,9 +64,10 @@
         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp"
             android:text="@string/dialpad_title" android:textSize="24sp" android:textStyle="bold" android:textColor="#FFFFFF"/>
     </LinearLayout>
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="6dp">
-        <Button android:id="@+id/btn_tab_contacts" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="64dp" android:textSize="24sp" android:text="@string/tab_contacts" android:textColor="#FFFFFF" android:background="@drawable/btn_back" />
-        <Space android:layout_width="10dp" android:layout_height="1dp" />
-        <Button android:id="@+id/btn_tab_history" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="64dp" android:textSize="24sp" android:text="@string/tab_history" android:background="@drawable/btn_number" />
-    </LinearLayout>
+    <!-- D-07: one hand-off to the phone app's own call log (no READ_CALL_LOG here).
+         Styled as a secondary control by PhoneUi.select(..., false) at runtime. -->
+    <Button android:id="@+id/btn_call_log"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="6dp"
+        android:minHeight="64dp" android:textSize="24sp" android:text="@string/call_log_open"
+        android:background="@drawable/phone_secondary" android:textColor="?attr/surfaceText" />
 </info.fadl.mamalauncher.ui.PhoneLayout>

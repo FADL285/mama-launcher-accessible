@@ -3,7 +3,7 @@ package info.fadl.mamalauncher.ui;
 import android.view.View;
 import android.widget.TextView;
 
-/** Shared tab/control styling and scrollable history filters for short windows. */
+/** Shared styling for the Phone screen's secondary controls (the call-log hand-off). */
 public final class PhoneUi {
   private PhoneUi() {}
 

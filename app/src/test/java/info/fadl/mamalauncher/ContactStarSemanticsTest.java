@@ -245,62 +245,6 @@ public class ContactStarSemanticsTest {
   assertTrue(LocalFavorites.apply(app,Arrays.asList(whole)).get(0).starred);
   assertEquals(0,providerWrites);
  }
- /** T-16 entry-path row: a real history row carries one number; the star pins
-  *  the whole two-number contact on the grid. */
- @Test public void historyRowStarPinsWholeTwoNumberContact() throws Exception {
-  org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(android.provider.ContactsContract.AUTHORITY,new FixtureContactsProvider(){
-   @Override public Cursor query(Uri uri,String[] projection,String s,String[] args,String sort) {
-    MatrixCursor c=new MatrixCursor(projection);
-    c.addRow(new Object[]{11L,"جدتي","05000000001",2,null,null,0,null});
-    c.addRow(new Object[]{11L,"جدتي","05000000002",2,null,null,0,null});
-    return c;
-   }
-   @Override public Uri insert(Uri u,ContentValues v){providerWrites++;return null;}
-   @Override public int update(Uri u,ContentValues v,String s,String[] a){providerWrites++;return 0;}
-   @Override public int delete(Uri u,String s,String[] a){providerWrites++;return 0;}
-  });
-  org.robolectric.shadows.ShadowContentResolver.registerProviderInternal(android.provider.CallLog.AUTHORITY,new FixtureContactsProvider(){
-   @Override public Cursor query(Uri uri,String[] projection,String s,String[] args,String sort) {
-    MatrixCursor c=new MatrixCursor(projection);
-    if(s!=null)return c; // the pending-missed snapshot has no rows here
-    Object[] row=new Object[projection.length];
-    for(int j=0;j<projection.length;j++)switch(projection[j]){
-     case "_id":row[j]=1;break;
-     case "number":row[j]="05000000001";break; // جدتي's first number
-     case "date":row[j]=1000L;break;
-     case "type":row[j]=1;break;
-     case "presentation":row[j]=1;break;
-     case "is_read":row[j]=1;break;
-     default:row[j]=0;
-    }
-    c.addRow(row);
-    return c;
-   }
-   @Override public Uri insert(Uri u,ContentValues v){providerWrites++;return null;}
-   @Override public int update(Uri u,ContentValues v,String s,String[] a){providerWrites++;return 0;}
-   @Override public int delete(Uri u,String s,String[] a){providerWrites++;return 0;}
-  });
-  Shadows.shadowOf((android.app.Application)app).grantPermissions(android.Manifest.permission.READ_CALL_LOG);
-  PhoneActivity phone=Robolectric.buildActivity(PhoneActivity.class).setup().get();
-  settle();
-  phone.findViewById(R.id.btn_tab_history).performClick();
-  android.widget.ListView list=phone.findViewById(R.id.history_list);
-  // Condition-based wait: the history read runs on a worker thread.
-  for(int i=0;i<200 && list.getAdapter()==null;i++){idle();try{Thread.sleep(10);}catch(InterruptedException e){}}
-  assertNotNull("the history page loaded",list.getAdapter());
-  assertEquals(1,list.getAdapter().getCount());
-  list.getAdapter().getView(0,null,list).performClick(); // rows carry their own guarded click
-  Intent open=null;
-  for(int i=0;i<200 && open==null;i++){idle();try{Thread.sleep(10);}catch(InterruptedException e){}open=Shadows.shadowOf(phone).getNextStartedActivity();}
-  assertNotNull("history row opens the confirmation screen",open);
-  assertEquals(ConfirmCallActivity.class.getName(),open.getComponent().getClassName());
-  ConfirmCallActivity confirm=Robolectric.buildActivity(ConfirmCallActivity.class,open).setup().get();
-  assertEquals("☆",starText(confirm));
-  confirm.findViewById(R.id.btn_favorite).performClick();
-  ContactEntry whole=new ContactEntry(11,"جدتي",Arrays.asList(new ContactEntry.PhoneNumber("05000000001","موبايل"),new ContactEntry.PhoneNumber("05000000002","بيت")),null,false);
-  assertTrue(LocalFavorites.apply(app,Arrays.asList(whole)).get(0).starred);
-  assertEquals(0,providerWrites);
- }
  @Test public void gridConfirmationToggleBackRefreshesPinnedOrdering() throws Exception {
   org.robolectric.android.controller.ActivityController<PhoneActivity> pc=Robolectric.buildActivity(PhoneActivity.class).setup();
   PhoneActivity phone=pc.get();

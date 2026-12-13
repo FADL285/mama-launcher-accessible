@@ -24,7 +24,7 @@ public class NoNotificationBuildTest {
     context.setTheme(R.style.MamaTheme);
   }
 
-  @Test public void listenerReallyAbsentAndCallLogPermissionPreserved() throws Exception {
+  @Test public void listenerReallyAbsentAndNoCallLogPermission() throws Exception {
     try {
       context.getPackageManager().getServiceInfo(
           new ComponentName(context, LauncherNotificationListener.class), 0);
@@ -32,7 +32,8 @@ public class NoNotificationBuildTest {
     } catch (PackageManager.NameNotFoundException expected) { }
     String[] permissions = context.getPackageManager().getPackageInfo(
         context.getPackageName(), PackageManager.GET_PERMISSIONS).requestedPermissions;
-    assertTrue(java.util.Arrays.asList(permissions).contains(android.Manifest.permission.READ_CALL_LOG));
+    // D-07: neither build reads the call log.
+    assertFalse(java.util.Arrays.asList(permissions).contains(android.Manifest.permission.READ_CALL_LOG));
   }
 
   @Test public void staleSystemGrantCannotEnableNotificationAccess() {
@@ -50,7 +51,7 @@ public class NoNotificationBuildTest {
     } catch (IllegalStateException expected) { }
   }
 
-  @Test public void unavailableUiHidesGrantButtonAndExplainsCallLogIndependence() {
+  @Test public void unavailableUiHidesGrantButtonAndSaysWhy() {
     View view = android.view.LayoutInflater.from(context).inflate(R.layout.activity_settings, null);
     info.fadl.mamalauncher.ui.NotificationAccessUi.unavailable(view);
     assertEquals(View.GONE, view.findViewById(R.id.btn_notification_access).getVisibility());

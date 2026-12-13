@@ -1,6 +1,6 @@
 # Screens and user flows
 
-Current source: `main` after PR #24 (2026-12-13). This page describes what each screen does and how a person moves between them. For code ownership see [architecture](architecture.md); for setup protection see [settings and protection](settings-and-protection.md).
+Current source: `main` after the call log was removed ([D-07](decisions.md#d-07-no-call-log-in-any-build), 2026-12-14). This page describes what each screen does and how a person moves between them. For code ownership see [architecture](architecture.md); for setup protection see [settings and protection](settings-and-protection.md).
 
 All screens are portrait, right-to-left Arabic, with a visible Back control. No flow depends on a gesture alone.
 
@@ -9,9 +9,9 @@ All screens are portrait, right-to-left Arabic, with a visible Back control. No 
 ```
 Home (MainActivity, HOME launcher)
  ├─ Phone tile ─────────► Phone (PhoneActivity)
- │                          ├─ Contacts tab ──► Confirm call (ConfirmCallActivity) ──► system in-call screen
- │                          ├─ History tab ───► Confirm call (exact number of the row)
- │                          └─ Dialpad ───────► Dialpad (DialpadActivity) ──► Confirm call or system call
+ │                          ├─ Contacts ──────► Confirm call (ConfirmCallActivity) ──► system in-call screen
+ │                          ├─ Dialpad ───────► Dialpad (DialpadActivity) ──► Confirm call or system call
+ │                          └─ Call log ──────► phone app's own call log (outside the launcher)
  ├─ Apps tile ──────────► Apps page (AppsPageActivity) ──► chosen installed app
  ├─ App tiles ──────────► chosen installed app
  └─ Long-press clock ───► PIN gate (PinGateActivity) ──► Settings (SettingsActivity)
@@ -21,25 +21,23 @@ Home (MainActivity, HOME launcher)
 
 - Large 12-hour clock and date (`HomeClock`), then the tiles the family chose: the Phone tile (`@phone`), the Apps-page tile (`@apps`) and installed apps.
 - Order and placement come from `AppSelection` (`home_item_order`, `apps_selected`, `apps_secondary`). A chosen app that is no longer installed is hidden when the screen renders; the stored choice is kept.
-- In the `full` flavor only, a tile can show a notification dot, and the Phone tile can show a missed-call count, once notification access is enabled. See [notification history validation](notification-history-validation.md).
+- In the `full` flavor only, an app tile can show a notification dot once notification access is enabled. The Phone tile shows no count and no dot ([D-07](decisions.md#d-07-no-call-log-in-any-build)).
 - Long-pressing the clock is the only way into setup. It opens the PIN gate.
 - Home is a `singleTask` HOME activity. Pressing the system Home button always returns here.
 
 ## Phone
 
-`PhoneActivity` has two tabs and a Dialpad button.
+`PhoneActivity` shows contacts, a Dialpad button and a "سجل المكالمات" button.
 
-**Contacts tab**
+**Contacts**
 - Reads contacts that have a phone number (`ContactsLoader`) on a background thread, bounded to 5 seconds. A read that times out or fails shows an error with Retry; it never shows an empty address book.
 - Favorites come first. A favorite is the system star unless the family changed it locally (decision [D-02](decisions.md#d-02-the-star-belongs-to-the-contact)).
 - Photos load in the background (`ContactPhotoLoader`). A contact without a photo gets a colored tile with the name.
-- Without contacts permission the tab explains why and offers Retry, plus a separate optional Settings action.
+- Without contacts permission the screen explains why and offers Retry, plus a separate optional Settings action.
 
-**History tab**
-- Read-only call history from the system call log, in pages of 200 rows (`CallLogRepository`, `CallHistoryController`).
-- Needs `READ_CALL_LOG`. Without it, the tab shows an explanation and an Allow button that asks Android for the permission. Nothing else in the app depends on it.
-- Opening the tab with window focus acknowledges the missed calls it showed, which clears the missed-call count on Home. Pause, failure or denial do not acknowledge.
-- Tapping a row opens Confirm call with that row's exact number.
+**Call log button**
+- Opens the phone app's own call log (`DialIntents.systemCallLog()`: `ACTION_VIEW` on `CallLog.Calls.CONTENT_TYPE`). If no app answers, it opens the dialer (`ACTION_DIAL`). If there is no dialer either, it shows "سجل المكالمات مش متاح على الموبايل ده" and stays on the Phone screen.
+- The launcher needs no permission for this and reads nothing back. What the user sees and does there, including calling back, is the phone app's own behavior, without this app's Confirm call step.
 
 ## Dialpad
 

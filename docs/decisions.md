@@ -8,7 +8,7 @@ Decided 2026-11-12 ([enhancement plan](plans/2026-11-11-enhancement-plan.md)).
 
 - In the Dialpad only, Call and Save are enabled for 3 or more digits, or any input that contains `*` or `#`.
 - One or two plain digits and a lone `+` keep both buttons disabled, visually and for TalkBack. Empty input is never callable.
-- The rule lives in `DialpadActivity`, never in the shared `DirectCallAction`, because history and contact confirmation also use it.
+- The rule lives in `DialpadActivity`, never in the shared `DirectCallAction`, because contact confirmation also uses it.
 - Egyptian emergency numbers (122, 123, 180) have 3 digits and stay callable. If the app ever targets a country with 2-digit emergency numbers, add an explicit exception list first.
 
 ## D-02: The star belongs to the contact
@@ -21,10 +21,10 @@ Decided 2026-11-12 ([enhancement plan](plans/2026-11-11-enhancement-plan.md)).
 
 ## D-03: Keep every feature in every build
 
-Decided 2026-12-13 by the owner.
+Decided 2026-12-13 by the owner. The call-log part was replaced on 2026-12-14 by [D-07](#d-07-no-call-log-in-any-build).
 
-- Both flavors keep every feature, including the read-only call history that needs `READ_CALL_LOG`. Nothing is removed to make a Play build easier.
-- The owner files Google Play's Permissions Declaration Form for `READ_CALL_LOG` himself. Play's policy lists launcher call display as a use it does not accept, so rejection is a known risk. See [permissions and privacy](permissions-and-privacy.md#google-play-status).
+- Both flavors keep every feature. Nothing is removed to make a Play build easier, except the call log, which D-07 removes from both builds.
+- No `READ_CALL_LOG` declaration is filed, because no build requests the permission any more.
 
 ## D-04: Upgrade direction between flavors
 
@@ -44,3 +44,15 @@ From the 0.14 [architecture review](architecture.md#where-to-improve-later).
 From the README "Privacy and limits" section and `PinGateActivity`.
 
 - The PIN keeps the everyday user out of setup by accident. With no device lock there is no recovery except clearing app data; this is on purpose, so settings never open to whoever holds the phone.
+
+## D-07: No call log in any build
+
+Decided 2026-12-14 by the owner. The owner asked for this to be recorded as D-05; that number already belongs to "Framework Views and Java", so it is D-07.
+
+- Reason: Google Play's SMS and Call Log policy lists "SMS or calls appearing in wallpaper, launcher, and other tools" among the uses it does not accept, and no exception covers a launcher. Policy text: [Use of SMS or Call Log permission groups](https://support.google.com/googleplay/android-developer/answer/10208820).
+- Both flavors drop `READ_CALL_LOG`, the History tab and the missed-call count on the Phone tile. The noNotif sideload build loses them too, so the two builds stay the same apart from the notification listener.
+- Calling from contacts and the dialpad stays. The Phone screen keeps one button, "سجل المكالمات", that opens the phone app's own call log (`ACTION_VIEW` on `CallLog.Calls.CONTENT_TYPE`, falling back to `ACTION_DIAL`). Neither needs a permission and the app reads nothing back.
+- The missed-call count is not rebuilt from the phone app's notifications, a `NotificationListenerService` filter, or any other permission or API. In `full`, the Phone tile never shows a notification dot.
+- Making the app the default Phone handler (a full dialer with its own in-call screen) is not on the table. If it is ever wanted, it is a separate app.
+- Upgrades forget the old local missed-call review file (`missed_review_v1`) and the call-log denial flag (`LegacyCallLogData`).
+- What users lose is listed in the [release notes](release-notes.md#100-call-log-removed).

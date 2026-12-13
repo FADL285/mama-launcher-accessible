@@ -1,12 +1,12 @@
 # Releases and the Google Play path
 
-Current source: `main` after PR #24 (2026-12-13). How to build, sign and verify an APK is in [build and test](build-and-test.md#release-continuity). This page covers what each build is and what is still missing for Google Play.
+Current source: `main` after PR #24 (2026-12-13). What changes for users in each release is in the [release notes](release-notes.md). How to build, sign and verify an APK is in [build and test](build-and-test.md#release-continuity). This page covers what each build is and what is still missing for Google Play.
 
 ## Builds
 
 | Flavor | versionCode | versionName | Difference |
 | --- | --- | --- | --- |
-| `full` | 16 | `0.14-pilot-candidate` | Includes `LauncherNotificationListener` (notification dots, missed-call count from notifications) |
+| `full` | 16 | `0.14-pilot-candidate` | Includes `LauncherNotificationListener` (notification dots on app tiles) |
 | `noNotif` | 21 | `0.16-no-notif-candidate` | Listener removed from the merged manifest; everything else is the same |
 
 | Build type | Signing | Use |
@@ -29,7 +29,7 @@ Pilot APKs are installed directly on family phones. An update must keep the same
 | Predictive Back on Android 13+ | Not opted in | Draft PR #28 (`enableOnBackInvokedCallback`, `SystemUi.interceptBack`) |
 | Edge-to-edge on Android 15 | Not handled | Draft PR #28 (`SystemUi.keepContentClearOfBars`) |
 | Licence and notices inside the APK | Only in the repository | Draft PR #28 (`assets/legal/LICENSE`, `NOTICE.md`) |
-| `READ_CALL_LOG` declaration | Not filed | The owner files it ([D-03](decisions.md#d-03-keep-every-feature-in-every-build)); rejection is a known risk |
+| `READ_CALL_LOG` declaration | Not needed: no build requests the permission | [D-07](decisions.md#d-07-no-call-log-in-any-build); what users lose is in the [release notes](release-notes.md#100-call-log-removed) |
 | Notification-access declaration (`full`) | Not filed | Needed only if `full` goes to Play |
 | App signing key, store listing, privacy policy, data-safety form | Not started | Owner |
 
@@ -39,7 +39,7 @@ Requirement source: [Target API level requirements for Google Play](https://deve
 
 ## Before any release
 
-1. Merge order: #30 (these docs) at any time, then #27 (bug fixes), #28, then #29.
+1. #27, #28 and #30 are merged (2026-12-13). #29 lands after the owner's `ci.yml` bridge, metadata and goldens; it and the version-scheme PR are not merged back to back.
 2. Run the full CI set and the device checks in [build and test](build-and-test.md#device-validation-that-local-tests-cannot-replace), on an Android 13 and an Android 16 phone at least.
 3. Decide the `full` versionCode if `full` will ship again.
 4. Verify the APK hash and signing certificate before installing over a family phone.

@@ -1,6 +1,6 @@
 # Settings and setup protection
 
-Current source: `main` after PR #24 (2026-12-13). Everyday users never need Settings. The family opens it once to set the phone up, and again when something changes.
+Current source: `main` after the call log was removed ([D-07](decisions.md#d-07-no-call-log-in-any-build), 2026-12-14). Everyday users never need Settings. The family opens it once to set the phone up, and again when something changes.
 
 ## Getting in
 
@@ -19,7 +19,7 @@ Current source: `main` after PR #24 (2026-12-13). Everyday users never need Sett
 | Apps | Choose installed apps and where each goes (Home, Apps page or hidden), and reorder Home |
 | Sound | Turn auto-speak of the contact name on or off, test speech, mark "heard / not heard", retry, choose the TTS engine, open the engine's voice-data installer, see a hint when media volume is zero |
 | Accessibility | Text size (normal, large, huge), high contrast, touch guard, vibration, return Home after screen lock |
-| Permissions | See the state of contacts, call, call-history and (in `full`) notification access, open notification-access setup or the app's system settings |
+| Permissions | See the state of contacts, call and (in `full`) notification access, open notification-access setup or the app's system settings |
 | Protection | Change the PIN, turn "use device lock" on or off |
 
 ## Stored preferences
@@ -40,7 +40,8 @@ Everything is stored locally in the `SharedPreferences` file `pilot` unless the 
 | `apps_selected`, `home_item_order`, `apps_secondary` | none | App choice, Home order (with the `@phone` and `@apps` tokens), Apps-page placement |
 | `speech_engine`, `speech_engine_auto` | none | Manual and automatic TTS engine choice |
 | `contact_star_schema` and per-contact star keys | schema 2 | Local favorite overrides on top of the system star |
-| File `missed_review_v1` | | Missed calls already acknowledged on the History tab |
+
+Older versions also kept a `missed_review_v1` file (missed calls already acknowledged on the History tab) and a `call_log_denial_completed` key. `LegacyCallLogData` deletes both when Home starts ([D-07](decisions.md#d-07-no-call-log-in-any-build)).
 
 ## PIN rules (`PinLock`)
 
@@ -60,9 +61,9 @@ Everything is stored locally in the `SharedPreferences` file `pilot` unless the 
 
 The PIN stops accidental or casual changes by the everyday user. It is not device security, not kiosk mode, and not protection against someone with a rooted phone or developer access.
 
-## Known gaps on `main`
+## Change PIN and PIN hashing
 
-These are fixed in draft PR #27 and not yet merged:
+Since PR #27 (merged 2026-12-13, `523085f`):
 
-- Back from the change-PIN screen can leave Settings instead of returning to it.
-- PIN hashing runs on the main thread and can freeze the keypad on slow phones.
+- Settings hands its session to the change-PIN screen, so Back returns to unlocked Settings. Any ordinary leave from the change-PIN screen ends the session.
+- The PIN gate runs the PBKDF2 hash and check on a background thread. Keys are ignored while a check runs, and a result that arrives after a leave or screen off is discarded: no saved PIN, no counted failure, no Settings.

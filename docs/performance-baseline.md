@@ -48,8 +48,8 @@ selections** (see below).
    model, API, build fingerprint, display size, region, cache-drop
    capability, APK identity, repo commit, host).
 2. Seed the target size: `seed-contacts.sh 500` (etc.).
-3. Install the pinned build. `measure.sh` grants `READ_CONTACTS` and
-   `READ_CALL_LOG` before timing - a fresh install would otherwise measure
+3. Install the pinned build. `measure.sh` grants `READ_CONTACTS` (and,
+   for builds before D-07, `READ_CALL_LOG`) before timing - a fresh install would otherwise measure
    the permission/setup screen, not the contacts grid. Before each scenario
    the script also verifies the on-device synthetic set actually holds `-c`
    contacts: an interrupted or partial seed fails the run instead of being
@@ -108,7 +108,7 @@ mentions the package.
 
 Manual-path scenarios (scripted taps are too fragile to trust): open a
 multi-number contact confirmation (guaranteed by the every-5th fixture),
-open History, open the dialpad, largest system text scale pass. Run each
+open the dialpad, largest system text scale pass. Run each
 after the same reset and record heap + observed jank in the results table.
 Optional deep trace: `perfetto -c - --txt
 -o /data/misc/perfetto-traces/t.pftrace` with `gfx`, `am`, `sched`, `dalvik`

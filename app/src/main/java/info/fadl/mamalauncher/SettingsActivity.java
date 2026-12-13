@@ -286,8 +286,6 @@ public class SettingsActivity extends ProtectedModeActivity {
 
     private void updatePermissionRows() {
         NotificationAccess.refresh(this);
-        ((TextView)findViewById(R.id.perm_call_log_status)).setText(
-                CallLogAccess.granted(this) ? R.string.perm_allowed : R.string.perm_denied);
         updateNotificationStatus();
         boolean contacts = checkSelfPermission(Manifest.permission.READ_CONTACTS)
                 == PackageManager.PERMISSION_GRANTED;

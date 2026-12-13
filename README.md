@@ -11,7 +11,7 @@ One canonical version table - the same versions `app/build.gradle` declares:
 | State | Flavor | versionCode | versionName | What it is |
 | --- | --- | --- | --- | --- |
 | Stable handset baseline (2026-11-11) | `full` | 16 | `0.14-pilot-candidate` | The installed stable handoff build. A dated project handoff decision, not a certification of every Android device or accessibility service, and not "latest source". |
-| Listener-free candidate | `noNotif` | 21 | `0.16-no-notif-candidate` | Drops the notification listener entirely; history and the rest stay. See [candidate validation](docs/no-notification-candidate.md) and [feature validation and limits](docs/notification-history-validation.md). |
+| Listener-free candidate | `noNotif` | 21 | `0.16-no-notif-candidate` | Drops the notification listener entirely; the rest stays. See [candidate validation](docs/no-notification-candidate.md) and [feature validation and limits](docs/notification-history-validation.md). |
 | Current source | both flavors | 16 / 21 | as above | The `main` branch of this repository. Check the commit history for the exact head; do not treat any dated audit or validation count below as current. |
 
 - **0.14 (full16) is the stable handset handoff baseline.** `full` can never update an installed `noNotif` build (16 < 21): that is an accepted limitation, and the supported upgrade direction is full16 -> noNotif.
@@ -23,7 +23,7 @@ One canonical version table - the same versions `app/build.gradle` declares:
 | Daily use | Family setup |
 | --- | --- |
 | Large 12-hour clock, date and chosen installed apps | Long-press the clock, then enter the four-digit PIN |
-| Phone tile with photo contacts and favorites first | Choose Home, Apps page or hidden placement; reorder items |
+| Phone tile with photo contacts and favorites first, and a button to the phone app's call log | Choose Home, Apps page or hidden placement; reorder items |
 | Contact confirmation with spoken name and explicit Call | Text size, high contrast, touch guard, vibration and speech settings |
 | Dialpad with local saved-number suggestions | Permission and installed TTS-engine setup |
 | Visible Back actions and optional Home after screen lock | Device-credential entry/recovery when a secure device lock is available |
@@ -34,7 +34,7 @@ In 0.14, Home centers the visible icon/name group inside equal-height cards. Lon
 
 ## Privacy and limits
 
-- The manifest requests `READ_CONTACTS`, `CALL_PHONE` and optional `READ_CALL_LOG`. In the `full` flavor only, notification dots use separately enabled special notification access; `noNotif` has no notification listener at all. No internet permission, analytics SDK, accounts, SMS or call-log writes. Broad Android notification access is explained before setup; the feature uses existence metadata, not message text.
+- The manifest requests `READ_CONTACTS` and `CALL_PHONE`. No build reads the call log; the Phone screen opens the phone app's own call log instead ([D-07](docs/decisions.md#d-07-no-call-log-in-any-build)). In the `full` flavor only, notification dots use separately enabled special notification access; `noNotif` has no notification listener at all. No internet permission, analytics SDK, accounts, SMS or call-log writes. Broad Android notification access is explained before setup; the feature uses existence metadata, not message text.
 - Speech chooses Arabic voices the installed TTS engine reports as offline. The engine is a separate app; this is not an independent guarantee about its implementation. No Egyptian speech model is bundled.
 - Favorite overrides and setup preferences are app-local. System-starred contacts are read from the contacts provider; clearing launcher data removes only the overrides, so system favorites remain and can reappear. Backup is disabled in the manifest and backup rules exclude app data. Uninstalling or clearing storage loses that configuration.
 - The settings PIN discourages accidental or casual changes. It is not device security, kiosk enforcement or protection against a rooted/compromised device.

@@ -170,26 +170,4 @@ public class ContactsPipelineTest {
             never.countDown(); // free the stuck read thread
         }
     }
-
-    @Test
-    public void cancelledLabelsReadPropagatesNeverBecomesEmpty() {
-        provider(cursorProvider(oneRow()));
-        CancellationSignal signal = new CancellationSignal();
-        signal.cancel(); // caller was cancelled before/during the label read
-        try {
-            HistorySnapshot.contacts(app, signal);
-            fail("a cancelled label read must surface, never turn into an empty index");
-        } catch (OperationCanceledException expected) {
-        }
-    }
-
-    @Test
-    public void failedLabelsReadPropagatesNeverBecomesEmpty() {
-        provider(cursorProvider(null)); // null cursor: loadVerified must fail
-        try {
-            HistorySnapshot.contacts(app, new CancellationSignal());
-            fail("a failed label read must surface, never turn into an empty index");
-        } catch (RuntimeException expected) {
-        }
-    }
 }

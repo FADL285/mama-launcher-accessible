@@ -2,11 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!-- READ_CONTACTS: contacts grid is the agreed core (F1). CALL_PHONE: direct call
-         from the green confirmation button only (D1). Read-only history is optional; no SMS or internet. -->
+         from the green confirmation button only (D1). No call log (D-07: READ_CALL_LOG is
+         not requested in any build; the Phone screen opens the phone app's own log), no SMS, no internet. -->
     <uses-permission android:name="android.permission.READ_CONTACTS" />
     <uses-permission android:name="android.permission.CALL_PHONE" />
-
-    <uses-permission android:name="android.permission.READ_CALL_LOG" />
 
     <!-- Android 11+ package visibility: without these declarations the app cannot
          see the TTS engine (names would never be spoken) nor tell whether
