@@ -71,7 +71,7 @@ Use a flavor-specific release task:
 
 Measurement builds: `:app:assembleNoNotifProfileable` produces the release-like, debug-key-signed APK used for the T-04a baseline protocol in [performance-baseline.md](performance-baseline.md) (never release-signed, never distributed).
 
-The noNotif flavor is the source of the delivered19 APK. Full currently inherits code16 from main, so do not use it as an update over19 without a separately authorized version/capability decision. There is no release-signing configuration in the repository. The distributed 0.14 was separately aligned and signed with the project's dedicated release key; do not commit that key or its password.
+The pilot phones carry `full` 16 or `noNotif` 19/21. Since the version scheme in [release and Play](release-and-play.md#version-scheme), `full` is 30 (Google Play) and `noNotif` is 29 (sideload only), so either updates over a pilot install signed with the dedicated key. `:app:bundleNoNotifRelease` is refused on purpose: noNotif never goes to Play. There is no release-signing configuration in the repository. The distributed 0.14 was separately aligned and signed with the project's dedicated release key; do not commit that key or its password.
 
 - A debug APK has a different signer and is not an update to the release installation.
 - An ordinary update needs the same application ID and signing identity, with an appropriate version code. Confirm the existing installation before planning an update.

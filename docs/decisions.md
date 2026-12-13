@@ -26,12 +26,14 @@ Decided 2026-12-13 by the owner.
 - Both flavors keep every feature, including the read-only call history that needs `READ_CALL_LOG`. Nothing is removed to make a Play build easier.
 - The owner files Google Play's Permissions Declaration Form for `READ_CALL_LOG` himself. Play's policy lists launcher call display as a use it does not accept, so rejection is a known risk. See [permissions and privacy](permissions-and-privacy.md#google-play-status).
 
-## D-04: Upgrade direction between flavors
+## D-04: Version scheme and upgrade direction
 
-From the 0.14 handoff (README "Current status").
+Owner decision, 2026-12-13. Replaces the 0.14 rule that `noNotif` (21) sat above `full` (16).
 
-- `noNotif` has a higher versionCode (21) than `full` (16), so `full` can never update an installed `noNotif` build. The supported direction is full16 to noNotif.
-- Whether `full` gets its own version bump is still open for the owner.
+- `full` is the Google Play build: versionCode 30, versionName `1.0.0`.
+- `noNotif` is sideload-only: versionCode 29, versionName `1.0.0-nonotif`. It must never be uploaded to Play.
+- Each release adds 10 to both, so `noNotif` stays one below `full` and the Play build can update over a sideloaded phone.
+- Both flavors are signed with the dedicated release key, which is also given to Play as the app signing key. See [release and Play](release-and-play.md#signing-for-play-and-for-sideloading).
 
 ## D-05: Framework Views and Java, no rewrite
 
