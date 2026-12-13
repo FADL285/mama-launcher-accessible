@@ -4,7 +4,7 @@ import org.junit.*;import org.junit.runner.RunWith;import org.robolectric.*;impo
 @RunWith(RobolectricTestRunner.class) @Config(sdk=33)
 public class ExpandedFlowTest {
  android.app.Application app;
- @Before public void reset(){app=RuntimeEnvironment.getApplication();Prefs.get(app).edit().clear().apply();SessionGate.unlock();Shadows.shadowOf(app).denyPermissions(android.Manifest.permission.READ_CONTACTS);}
+ @Before public void reset(){PinGateActivity.runPinWorkInline();app=RuntimeEnvironment.getApplication();Prefs.get(app).edit().clear().apply();SessionGate.unlock();Shadows.shadowOf(app).denyPermissions(android.Manifest.permission.READ_CONTACTS);}
  View key(View v,String tag){if(tag.equals(v.getTag()))return v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){View r=key(((ViewGroup)v).getChildAt(i),tag);if(r!=null)return r;}return null;}
  info.fadl.mamalauncher.ui.ContactEntry contact(long id,String name,String number){return new info.fadl.mamalauncher.ui.ContactEntry(id,name,number,null,false);}
  Voice voice(String name,String locale,boolean network,int quality,boolean installing){return new Voice(name,Locale.forLanguageTag(locale),quality,300,network,installing?Collections.singleton(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED):Collections.emptySet());}

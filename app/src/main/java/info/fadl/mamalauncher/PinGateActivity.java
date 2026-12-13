@@ -11,6 +11,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import java.security.SecureRandom;
+import java.util.concurrent.Executor;
+import java.util.concurrent.Executors;
 
 /**
  * The settings-mode gate. Two modes:
@@ -36,6 +38,25 @@ public class PinGateActivity extends ProtectedModeActivity {
     private TextView subtitle;
     private TextView error;
     private LinearLayout dots;
+
+    /** PBKDF2 is deliberately slow (PinLock.ITERATIONS); it never runs on the
+     *  UI thread. One shared background thread: PIN checks are rare and short. */
+    private static final Executor BACKGROUND = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "pin-hash");
+        t.setDaemon(true);
+        return t;
+    });
+    private static Executor pinWork = BACKGROUND;
+    /** Tests that type a PIN and assert at once run the hash inline. */
+    static void runPinWorkInline() { pinWork = Runnable::run; }
+    static void usePinWork(Executor executor) { pinWork = executor; }
+
+    /** True while a hash/verify for the typed PIN is in flight: the pad is
+     *  ignored until the result lands or is discarded. */
+    private boolean pinBusy;
+    /** Bumped on every leave/screen-off: a late result for an abandoned entry
+     *  never saves a PIN, counts a failure or opens settings. */
+    private int pinGeneration;
 
     /** Entry from the everyday screen: SETUP when no PIN exists yet. */
     public static Intent intentForEntry(Context ctx) {
@@ -113,7 +134,12 @@ public class PinGateActivity extends ProtectedModeActivity {
         // A replacement flow is authenticated only while foregrounded.
         // On any leave, discard partial replacement and return to unlocking.
         // Initial setup (no credential yet) deliberately remains available.
+        cancelPinWork();
         if (!isFinishing() && mode == MODE_SETUP && Prefs.hasPin(this)) {
+            // Change PIN started from Settings keeps the settings session only
+            // while this screen is in front (Settings asked for that hand-off).
+            // An ordinary leave from here ends the session, as from Settings.
+            SessionGate.lock();
             mode = MODE_UNLOCK;
             firstEntry = null;
             entered.setLength(0);
@@ -126,8 +152,27 @@ public class PinGateActivity extends ProtectedModeActivity {
     }
 
     @Override protected void clearProtectedInput() {
+        pinGeneration++;pinBusy=false;
         entered.setLength(0);firstEntry=null;recovery=false;
         if(dots!=null)syncDots();
+    }
+
+    /** Discards an in-flight hash/verify and the entry it was for. */
+    private void cancelPinWork() {
+        pinGeneration++;
+        if (!pinBusy) return;
+        pinBusy = false;
+        entered.setLength(0);
+        firstEntry = null;
+        subtitle.setText(mode == MODE_SETUP ? R.string.pingate_set_new : R.string.pingate_enter);
+        syncDots();
+    }
+
+    /** True when a background result still belongs to the entry on screen. */
+    private boolean pinResultCurrent(int generation) {
+        if (generation != pinGeneration) return false;
+        pinBusy = false;
+        return !protectedModeEnded() && !isFinishing() && !isDestroyed();
     }
 
     private void wirePad(ViewGroup group) {
@@ -143,7 +188,7 @@ public class PinGateActivity extends ProtectedModeActivity {
     }
 
     private void onDigit(String digit) {
-        if (protectedModeEnded() || isFinishing()) return;
+        if (protectedModeEnded() || isFinishing() || pinBusy) return;
         if (mode == MODE_UNLOCK && isLockedOut()) return;
         if (entered.length() >= PIN_LEN) return;
         entered.append(digit);
@@ -171,26 +216,61 @@ public class PinGateActivity extends ProtectedModeActivity {
             syncDots();
             return;
         }
-        byte[] saltBytes = new byte[16];
-        new SecureRandom().nextBytes(saltBytes);
-        StringBuilder salt = new StringBuilder();
-        for (byte b : saltBytes) salt.append(String.format("%02x", b));
-        Prefs.get(this).edit()
-                .putString(Prefs.PIN_SALT, salt.toString())
-                .putString(Prefs.PIN_HASH, PinLock.hash(salt.toString(), firstEntry))
-                .putInt(Prefs.PIN_FAILURES, 0)
-                .putLong(Prefs.PIN_LOCKOUT_UNTIL, 0)
-                .putLong(Prefs.PIN_LOCKOUT_ARMED_WALL, 0)
-                .putLong(Prefs.PIN_LOCKOUT_ARMED_ELAPSED, 0)
-                .apply();
-        error.setText(R.string.pingate_saved);
-        openSettings();
+        final String pin = firstEntry;
+        final int generation = ++pinGeneration;
+        pinBusy = true;
+        pinWork.execute(() -> {
+            byte[] saltBytes = new byte[16];
+            new SecureRandom().nextBytes(saltBytes);
+            StringBuilder salt = new StringBuilder();
+            for (byte b : saltBytes) salt.append(String.format("%02x", b));
+            final String saltHex = salt.toString();
+            String computed;
+            try {
+                computed = PinLock.hash(saltHex, pin);
+            } catch (IllegalStateException unavailable) {
+                computed = null; // no PBKDF2 provider: keep the old state, never crash
+            }
+            final String hash = computed;
+            runOnUiThread(() -> {
+                if (!pinResultCurrent(generation)) return;
+                if (hash == null) {
+                    firstEntry = null;
+                    entered.setLength(0);
+                    subtitle.setText(R.string.pingate_set_new);
+                    syncDots();
+                    return;
+                }
+                Prefs.get(this).edit()
+                        .putString(Prefs.PIN_SALT, saltHex)
+                        .putString(Prefs.PIN_HASH, hash)
+                        .putInt(Prefs.PIN_FAILURES, 0)
+                        .putLong(Prefs.PIN_LOCKOUT_UNTIL, 0)
+                        .putLong(Prefs.PIN_LOCKOUT_ARMED_WALL, 0)
+                        .putLong(Prefs.PIN_LOCKOUT_ARMED_ELAPSED, 0)
+                        .apply();
+                error.setText(R.string.pingate_saved);
+                openSettings();
+            });
+        });
     }
 
     private void onUnlockAttempt() {
-        String salt = Prefs.get(this).getString(Prefs.PIN_SALT, "");
-        String hash = Prefs.get(this).getString(Prefs.PIN_HASH, null);
-        if (PinLock.verify(salt, entered.toString(), hash)) {
+        final String salt = Prefs.get(this).getString(Prefs.PIN_SALT, "");
+        final String hash = Prefs.get(this).getString(Prefs.PIN_HASH, null);
+        final String pin = entered.toString();
+        final int generation = ++pinGeneration;
+        pinBusy = true;
+        pinWork.execute(() -> {
+            final boolean match = PinLock.verify(salt, pin, hash);
+            runOnUiThread(() -> {
+                if (pinResultCurrent(generation)) finishUnlockAttempt(match);
+            });
+        });
+    }
+
+    private void finishUnlockAttempt(boolean match) {
+        if (match) {
             Prefs.get(this).edit()
                     .putInt(Prefs.PIN_FAILURES, 0)
                     .putLong(Prefs.PIN_LOCKOUT_UNTIL, 0)

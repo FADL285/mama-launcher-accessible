@@ -243,8 +243,13 @@ public class SettingsActivity extends ProtectedModeActivity {
     // ---- protection ----
 
     private void bindProtectionSection() {
-        guard(findViewById(R.id.btn_change_pin),
-                () -> startActivity(PinGateActivity.intentForSetup(this)));
+        guard(findViewById(R.id.btn_change_pin), () -> {
+            // Hand the session to the change-PIN screen instead of ending it:
+            // Back from there returns here still unlocked. PinGateActivity
+            // ends the session itself on any ordinary leave or screen off.
+            SessionGate.expectExternal();
+            startActivity(PinGateActivity.intentForSetup(this));
+        });
 
         KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
         boolean deviceSecure = km != null && km.isDeviceSecure();
