@@ -34,6 +34,19 @@ public abstract class BaseActivity extends Activity {
 
     protected boolean contrast() { return Prefs.highContrast(this); }
 
+    @Override protected void onPostCreate(Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        SystemUi.keepContentClearOfBars(this);
+    }
+
+    private Object backToken;
+    /** Turns this screen's own Back handling on or off for Android 13+, where
+     *  the system Back no longer reaches onBackPressed(). The action is the
+     *  screen's onBackPressed(), so both paths share one behavior. */
+    protected final void interceptBack(boolean intercept) {
+        backToken = SystemUi.interceptBack(this, backToken, intercept, this::onBackPressed);
+    }
+
     // ---- optional "back to Home after a real screen lock" (family setting) ----
     // Applies ONLY to internal content pages that opt in (Apps, Phone,
     // Dialpad). Never to the call confirmation, the PIN gate or settings: a

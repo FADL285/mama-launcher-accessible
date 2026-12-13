@@ -114,6 +114,8 @@ public class SettingsActivity extends ProtectedModeActivity {
     private void showSection(int section) {
         currentSection = section >= 0 && section < info.fadl.mamalauncher.ui.SettingsSections.PANELS.length ? section : -1;
         info.fadl.mamalauncher.ui.SettingsSections.show(findViewById(android.R.id.content), currentSection);
+        // Inside a section Back returns to the menu; on the menu it leaves.
+        interceptBack(currentSection != -1);
     }
 
     @Override public void onBackPressed() {
