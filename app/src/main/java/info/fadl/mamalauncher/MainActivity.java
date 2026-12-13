@@ -38,6 +38,9 @@ public class MainActivity extends BaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
+        // The everyday Home screen swallows Back; Android 13+ needs it said
+        // through a callback (the secondary copy keeps the default: finish).
+        interceptBack(!isSecondary());
         tiles = findViewById(R.id.tiles_container);
         badges = new BadgeCoordinator(this);
         returningFromApps=savedInstanceState!=null && savedInstanceState.getBoolean("navigation.returning_from_apps",false);
