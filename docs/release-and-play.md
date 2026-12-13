@@ -43,13 +43,29 @@ Both flavors share the application ID, so Play treats them as the same app. A `n
 
 Current installs, from 0.13 on, are signed with the dedicated release key (certificate SHA-256 in [audit 013](audit-013.md)). The key is kept outside the repository.
 
-Play App Signing is on by default for a new app, and Google then generates the app signing key. A Google-generated key can never be downloaded, so a sideloaded APK could never match the Play build.
+Play App Signing is on by default for a new app, and Google then generates the app signing key. A Google-generated key can never be downloaded, so a sideloaded APK could never match the Play build. The owner's plan (2026-12-14):
 
-So before the first open-testing or production release, choose **Change key** in Play Console and give Play a copy of the dedicated release key as the app signing key. Then:
+1. **Never keep a Google-generated app signing key.**
+2. **At the first upload, enroll with the dedicated release key.** When Play Console asks how the app is signed, choose to use your own key and upload the dedicated release key with Google's PEPK tool. Play then signs `full` with it, so Play updates install over every pilot and sideloaded phone.
+3. **Fallback:** if enrollment does not offer that, use **Change key** with the same dedicated key before the first open-testing or production release (Play only allows Change key until then). Any build Play signs with a temporary key before that goes to internal or closed testers only, never to a family phone.
+4. Sideloaded `noNotif` APKs keep being signed with the same dedicated key.
+5. A separate upload key signs what you send to Play. It never signs anything installed on a phone.
 
-- Play signs `full` with the dedicated key, so it updates over every pilot and sideloaded phone.
-- Sideloaded `noNotif` APKs keep being signed with the same dedicated key.
-- A separate upload key signs what you send to Play. It never signs anything installed on a phone.
+#### Check the keystore before any upload
+
+The repository records only the certificate fingerprint, not the keystore's path or alias. Before uploading, confirm that the keystore you are about to use holds that certificate:
+
+```sh
+keytool -list -v -keystore /path/to/release.jks -alias <alias>
+```
+
+`keytool` asks for the password at its own prompt; never put it on the command line, in a file in this repository, or in a chat. The `SHA256:` line must read:
+
+```
+5C:77:E6:50:30:A4:D8:C0:A6:93:98:A3:E5:6E:C2:E5:BE:52:9E:F5:4F:25:AD:AD:A4:42:F2:A6:15:45:82:D8
+```
+
+You can also check the last pilot APK you installed: `apksigner verify --print-certs <apk>` prints the same value as `Signer #1 certificate SHA-256 digest` (lower case, no colons): `5c77e65030a4d8c0a69398a3e56ec2e5be529ef54f25adada442f2a6154582d8`. If either value differs, stop: that keystore is not the one on the family phones.
 
 Sources: [Use Play App Signing](https://support.google.com/googleplay/android-developer/answer/9842756), [Sign your app](https://developer.android.com/studio/publish/app-signing), [Configure the app module](https://developer.android.com/build/configure-app-module) (all retrieved 2026-12-13).
 
@@ -63,7 +79,7 @@ Sources: [Use Play App Signing](https://support.google.com/googleplay/android-de
 | Licence and notices inside the APK | Done | PR #28 (`assets/legal/LICENSE`, `NOTICE.md`) |
 | `READ_CALL_LOG` declaration | Not filed | The owner files it ([D-03](decisions.md#d-03-keep-every-feature-in-every-build)); rejection is a known risk |
 | Notification access (`full`) | Not checked against Play policy yet | `full` is the Play build, so the listener ships to Play |
-| App signing key | Not set up | Owner: give Play the dedicated release key, see [signing](#signing-for-play-and-for-sideloading) |
+| App signing key | Not set up | Owner: enroll with the dedicated release key at the first upload (PEPK), Change key as fallback, never a Google-generated key; see [signing](#signing-for-play-and-for-sideloading) |
 | Store listing, privacy policy, data-safety form | Not started | Owner |
 
 PR #29 also needs three steps that cannot be done from an automated session: regenerate `gradle/verification-metadata.xml`, apply the `ci.yml` change (JDK 21, platforms 36 and 35, Build Tools 35.0.0), and re-record the Paparazzi goldens. The PR description lists them.
@@ -74,5 +90,5 @@ Requirement source: [Target API level requirements for Google Play](https://deve
 
 1. Merge #29 (target API 36). #27, #28 and #30 are merged.
 2. Run the full CI set and the device checks in [build and test](build-and-test.md#device-validation-that-local-tests-cannot-replace), on an Android 13 and an Android 16 phone at least.
-3. Set up Play App Signing with the dedicated release key before the first open-testing or production release.
+3. [Check the keystore](#check-the-keystore-before-any-upload), then enroll Play App Signing with the dedicated release key at the first upload.
 4. Verify the APK hash and signing certificate before installing over a family phone.
