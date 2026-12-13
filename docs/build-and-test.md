@@ -6,21 +6,21 @@ Toolchain baseline: 0.14/code16. The app has `full` (versionCode 16, `0.14-pilot
 
 | Part | Repository setting / verified environment |
 | --- | --- |
-| Gradle Wrapper | 7.6.4 |
-| Android Gradle Plugin | 7.4.2 |
-| JDK | 11 used for baseline checks |
-| Android SDK | Platform 33; Build Tools 30.0.3 for AGP's default |
-| Android API | min24, compile33, target33 |
+| Gradle Wrapper | 8.14.9 (includes the fixes for the Gradle advisories noted in the November audits) |
+| Android Gradle Plugin | 8.7.3 |
+| JDK | 17 (AGP 8 needs it) |
+| Android SDK | Platform 35; Build Tools 34.0.0 for AGP's default |
+| Android API | min24, compile35, target35 (Google Play's current target requirement) |
 | Source language | Java8 source/target compatibility |
-| UI test tool | Paparazzi 1.2.0 |
-| App test tools | JUnit 4.13.2, Robolectric 4.11.1 |
+| UI test tool | Paparazzi 1.3.5 |
+| App test tools | JUnit 4.13.2, Robolectric 4.14.1 |
 
-AGP 7.4's documented minimums include Gradle 7.5 and JDK 11. Newer build tools/JDKs are not automatically drop-in upgrades for this pinned test stack. Use the wrapper, not an unrelated globally installed Gradle.
+AGP 8.7 needs JDK 17 and Gradle 8.9 or newer. Newer build tools/JDKs are not automatically drop-in upgrades for this pinned test stack. Use the wrapper, not an unrelated globally installed Gradle.
 
-Install the SDK platform/build tools, set `ANDROID_HOME` or a local untracked `local.properties`, and set `JAVA_HOME` to JDK 11. First builds need network access to obtain build/test dependencies; the app itself has no internet permission.
+Install the SDK platform/build tools, set `ANDROID_HOME` or a local untracked `local.properties`, and set `JAVA_HOME` to JDK 17. First builds need network access to obtain build/test dependencies; the app itself has no internet permission.
 
 ```bash
-export JAVA_HOME=/path/to/jdk-11
+export JAVA_HOME=/path/to/jdk-17
 export ANDROID_HOME=/path/to/android-sdk
 ./gradlew --version
 ./gradlew :app:assembleNoNotifDebug
@@ -119,7 +119,7 @@ On a 2GB runner, running lint and Robolectric concurrently exhausted memory once
 
 ## CI gates (T-02, added 2026-11-13)
 
-`.github/workflows/ci.yml` runs on every PR and on pushes to `main`, on a pinned `ubuntu-22.04` image with Temurin JDK 11 and Android SDK platform 33 / Build Tools 30.0.3 (the golden-recording baseline). Jobs are separate on purpose: a combined lint+Robolectric run hit exit 137 on a 2GB runner.
+`.github/workflows/ci.yml` runs on every PR and on pushes to `main`, on a pinned `ubuntu-22.04` image with Temurin JDK 17 and Android SDK platform 35 / Build Tools 34.0.0 (the golden-recording baseline). Jobs are separate on purpose: a combined lint+Robolectric run hit exit 137 on a 2GB runner.
 
 1. **wrapper** - Gradle wrapper jar validation (`gradle/actions/setup-gradle` `validate-wrappers`, pinned by SHA). The wrapper distribution itself is checksum-pinned via `distributionSha256Sum` in `gradle/wrapper/gradle-wrapper.properties` (verified against gradle.org and services.gradle.org; a tampered value fails with an expected/actual checksum error - negative control run locally 2026-11-13).
 2. **unit-tests** - `:app:testNoNotifDebugUnitTest :app:testFullDebugUnitTest`.

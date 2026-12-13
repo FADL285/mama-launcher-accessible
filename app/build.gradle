@@ -2,15 +2,19 @@ apply plugin: 'com.android.application'
 
 android {
     namespace 'info.fadl.mamalauncher'
-    compileSdk 33
+    compileSdk 35
     defaultConfig {
         applicationId "info.fadl.mamalauncher"
         minSdk 24
-        targetSdk 33
+        targetSdk 35
         versionCode 16
         versionName "0.14-pilot-candidate"
     }
-    flavorDimensions "notificationAccess"
+    buildFeatures {
+        // AGP 8 turns BuildConfig off by default; NOTIFICATION_ACCESS needs it.
+        buildConfig true
+    }
+    flavorDimensions = ["notificationAccess"]
     productFlavors {
         full {
             dimension "notificationAccess"
@@ -52,5 +56,5 @@ android {
 dependencies {
     implementation project(':ui')
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.11.1'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }

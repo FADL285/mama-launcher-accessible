@@ -3,7 +3,7 @@ apply plugin: 'app.cash.paparazzi'
 
 android {
     namespace 'info.fadl.mamalauncher.ui'
-    compileSdk 33
+    compileSdk 35
     defaultConfig { minSdk 24 }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_1_8
@@ -13,5 +13,5 @@ android {
 
 dependencies {
     testImplementation 'junit:junit:4.13.2'
-    testImplementation 'org.robolectric:robolectric:4.11.1'
+    testImplementation 'org.robolectric:robolectric:4.14.1'
 }
