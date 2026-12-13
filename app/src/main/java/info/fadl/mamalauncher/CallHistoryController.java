@@ -512,11 +512,11 @@ final class CallHistoryController implements AutoCloseable {
                   == PackageManager.PERMISSION_GRANTED
               ? shown.contacts.find(row.number)
               : null;
-      activity.startActivity(ConfirmCallActivity.intentFor(activity, callableTarget(row, contact)));
+      openConfirmation(row, contact);
       return;
     }
     if (shown != null && shown.labelsState == HistorySnapshot.LABELS_FAILED) {
-      activity.startActivity(ConfirmCallActivity.intentFor(activity, callableTarget(row, null)));
+      openConfirmation(row, null);
       return;
     }
     final int current = ++displayGeneration;
@@ -529,16 +529,22 @@ final class CallHistoryController implements AutoCloseable {
                       == PackageManager.PERMISSION_GRANTED
                   ? contacts.find(row.number)
                   : null;
-          activity.startActivity(
-              ConfirmCallActivity.intentFor(activity, callableTarget(row, contact)));
+          openConfirmation(row, contact);
         },
         () -> {
           // Labels are optional: a failed or blocked label read must not stop
           // a callable row from opening confirmation with the raw number.
-          if (valid(current))
-            activity.startActivity(
-                ConfirmCallActivity.intentFor(activity, callableTarget(row, null)));
+          if (valid(current)) openConfirmation(row, null);
         });
+  }
+
+  /** One confirmation per tap burst, like contact tiles: a double tap (or a
+   *  tap landing just as a lookup completes) must not stack two call screens.
+   *  The latch is taken only when a screen actually opens, so a superseded
+   *  lookup never leaves the rows unresponsive; onResume releases it. */
+  private void openConfirmation(CallLogEntry row, ContactEntry contact) {
+    if (!activity.beginNavigation()) return;
+    activity.startActivity(ConfirmCallActivity.intentFor(activity, callableTarget(row, contact)));
   }
 
   private ContactEntry callableTarget(CallLogEntry row, ContactEntry contact) {

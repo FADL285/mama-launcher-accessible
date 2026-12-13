@@ -40,6 +40,7 @@ public class GateFlowTest {
 
     @Before
     public void reset() {
+        PinGateActivity.runPinWorkInline();
         app = RuntimeEnvironment.getApplication();
         prefs = Prefs.get(app);
         prefs.edit().clear().apply();

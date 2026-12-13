@@ -18,6 +18,7 @@ import static org.junit.Assert.*;
 public class ProtectionRegressionProbeTest {
     private Context app;
     @Before public void reset() {
+        PinGateActivity.runPinWorkInline();
         app=RuntimeEnvironment.getApplication();
         Prefs.get(app).edit().clear()
             .putString(Prefs.PIN_SALT,"audit-synthetic-salt")

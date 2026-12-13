@@ -9,7 +9,7 @@ import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 @RunWith(RobolectricTestRunner.class) @Config(sdk=33)
 public class DeviceTrialFollowupTest {
- @Before public void reset(){Prefs.get(RuntimeEnvironment.getApplication()).edit().clear().apply();SessionGate.unlock();Shadows.shadowOf(RuntimeEnvironment.getApplication()).denyPermissions(android.Manifest.permission.CALL_PHONE);}
+ @Before public void reset(){PinGateActivity.runPinWorkInline();Prefs.get(RuntimeEnvironment.getApplication()).edit().clear().apply();SessionGate.unlock();Shadows.shadowOf(RuntimeEnvironment.getApplication()).denyPermissions(android.Manifest.permission.CALL_PHONE);}
  private View key(View v,String tag){if(tag.equals(v.getTag()))return v;if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++){View r=key(((ViewGroup)v).getChildAt(i),tag);if(r!=null)return r;}return null;}
  @Test public void guardedPhysicalZeroHoldAddsPlusWithoutZero(){
   android.content.Context app=RuntimeEnvironment.getApplication();Prefs.get(app).edit().putBoolean(Prefs.TOUCH_GUARD,true).apply();
