@@ -25,7 +25,7 @@ Pilot APKs are installed directly on family phones. An update must keep the same
 
 | Item | State on `main` | Where it is handled |
 | --- | --- | --- |
-| Target API 36 (required for new apps and updates since 2026-08-31) | API 33 | Draft PR #29 raises it to 35 (AGP 8.7.3, Gradle 8.14.9, JDK 17). That is not enough any more: a further raise to 36 with a newer AGP is still needed |
+| Target API 36 (required for new apps and updates since 2026-08-31) | API 33 | Draft PR #29: `:app` compile/target 36, AGP 8.10.1, Gradle 8.14.9, Robolectric 4.16.1, JDK 21 (`:ui` stays on compile 35 for Paparazzi) |
 | Predictive Back on Android 13+ | Not opted in | Draft PR #28 (`enableOnBackInvokedCallback`, `SystemUi.interceptBack`) |
 | Edge-to-edge on Android 15 | Not handled | Draft PR #28 (`SystemUi.keepContentClearOfBars`) |
 | Licence and notices inside the APK | Only in the repository | Draft PR #28 (`assets/legal/LICENSE`, `NOTICE.md`) |
@@ -33,13 +33,13 @@ Pilot APKs are installed directly on family phones. An update must keep the same
 | Notification-access declaration (`full`) | Not filed | Needed only if `full` goes to Play |
 | App signing key, store listing, privacy policy, data-safety form | Not started | Owner |
 
-PR #29 also needs three steps that cannot be done from an automated session: regenerate `gradle/verification-metadata.xml`, apply the `ci.yml` change (JDK 17, platform 35), and re-record the Paparazzi goldens. The PR description lists them.
+PR #29 also needs three steps that cannot be done from an automated session: regenerate `gradle/verification-metadata.xml`, apply the `ci.yml` change (JDK 21, platforms 36 and 35, Build Tools 35.0.0), and re-record the Paparazzi goldens. The PR description lists them.
 
 Requirement source: [Target API level requirements for Google Play](https://developer.android.com/google/play/requirements/target-sdk) (retrieved 2026-12-13).
 
 ## Before any release
 
-1. Merge order: #27 (bug fixes), then #28, then #29.
-2. Run the full CI set and the device checks in [build and test](build-and-test.md#device-validation-that-local-tests-cannot-replace), on an Android 13 and an Android 15 phone at least.
+1. Merge order: #30 (these docs) at any time, then #27 (bug fixes), #28, then #29.
+2. Run the full CI set and the device checks in [build and test](build-and-test.md#device-validation-that-local-tests-cannot-replace), on an Android 13 and an Android 16 phone at least.
 3. Decide the `full` versionCode if `full` will ship again.
 4. Verify the APK hash and signing certificate before installing over a family phone.
