@@ -51,7 +51,7 @@ In 0.14, Home centers the visible icon/name group inside equal-height cards. Lon
 - **Older changes:** [Documentation index and history](docs/README.md)
 
 ```bash
-# JDK 11, Android SDK platform 33 and Build Tools 30.0.3 installed
+# JDK 21, Android SDK platforms 36 and 35 and Build Tools 35.0.0 installed
 export ANDROID_HOME=/path/to/android-sdk
 ./gradlew :app:assembleNoNotifDebug
 ./gradlew :app:testNoNotifDebugUnitTest :app:testFullDebugUnitTest
@@ -65,7 +65,7 @@ export ANDROID_HOME=/path/to/android-sdk
 - `app/`: activities, permissions, contacts/number logic, setup preferences, PIN/session gate and TTS coordination.
 - `ui/`: shared layouts, rendering/binding, photo loading and Paparazzi tests.
 - Runtime implementation: Java + Android framework Views. Test/build tools are not shipped as app runtime libraries.
-- Configured minimum API 24; compile/target API 33. These settings are not a promise of validation on every supported OS/device.
+- Configured minimum API 24; `:app` compile/target API 36 (`:ui` compiles against 35). These settings are not a promise of validation on every supported OS/device.
 
 ## Accessibility
 
